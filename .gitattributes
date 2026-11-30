@@ -1,0 +1,112 @@
+# =============================================================================
+# Kolosej — Git atributi
+#
+# Projekt je na Force Text serijalizaciji (ProjectSettings/EditorSettings.asset,
+# m_SerializationMode: 2), pa su scene, prefabovi, materijali i ScriptableObjecti
+# čitljivi YAML. Takvi ostaju u Gitu kao tekst.
+#
+# U Git LFS ide samo ono što je stvarno binarno ili strojno generirano i
+# preveliko da bi se čitalo u diffu: modeli, teksture, zvukovi, generirani
+# meshovi, fontovi i native biblioteke. (Z0.1 / R1.12)
+#
+# Redoslijed je bitan: kod podudaranja vrijedi ZADNJE pravilo u datoteci.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. Osnovno
+# -----------------------------------------------------------------------------
+# Git sam prepoznaje što je tekst i normalizira prijelome redaka na LF
+# u repozitoriju. Sve ispod su iznimke i preciziranja.
+* text=auto
+
+
+# -----------------------------------------------------------------------------
+# 2. Unity YAML — mora ostati tekst, nikad u LFS
+# -----------------------------------------------------------------------------
+# Ovo su datoteke koje čitam, uspoređujem i spajam. Najvažnije: *.asset su
+# ScriptableObjecti kojima se nadogradnja i val dodaju bez koda (R1.5, R1.6).
+# Kad bi oni bili u LFS-u, diff bi pokazivao samo hash i promjena se ne bi
+# mogla ni pregledati ni obraniti.
+*.unity              text eol=lf merge=unityyamlmerge
+*.prefab             text eol=lf merge=unityyamlmerge
+*.asset              text eol=lf merge=unityyamlmerge
+*.mat                text eol=lf merge=unityyamlmerge
+*.meta               text eol=lf merge=unityyamlmerge
+*.anim               text eol=lf merge=unityyamlmerge
+*.controller         text eol=lf merge=unityyamlmerge
+*.overrideController text eol=lf merge=unityyamlmerge
+*.mask               text eol=lf merge=unityyamlmerge
+*.playable           text eol=lf merge=unityyamlmerge
+
+# Kod, shaderi i konfiguracija
+*.cs                 text eol=lf diff=csharp
+*.shader             text eol=lf
+*.shadergraph        text eol=lf
+*.shadersubgraph     text eol=lf
+*.cginc              text eol=lf
+*.hlsl               text eol=lf
+*.asmdef             text eol=lf
+*.inputactions       text eol=lf
+*.json               text eol=lf
+*.uss                text eol=lf
+*.tss                text eol=lf
+*.md                 text eol=lf
+*.txt                text eol=lf
+
+
+# -----------------------------------------------------------------------------
+# 3. Git LFS — 3D modeli
+# -----------------------------------------------------------------------------
+# 2109 datoteka, ~619 MB. Najveći pojedinačni razlog zašto LFS uopće postoji.
+*.fbx   filter=lfs diff=lfs merge=lfs -text
+
+
+# -----------------------------------------------------------------------------
+# 4. Git LFS — teksture
+# -----------------------------------------------------------------------------
+# .png 218 datoteka ~115 MB, .tga 6 datoteka ~61 MB.
+*.png   filter=lfs diff=lfs merge=lfs -text
+*.tga   filter=lfs diff=lfs merge=lfs -text
+
+
+# -----------------------------------------------------------------------------
+# 5. Git LFS — zvuk
+# -----------------------------------------------------------------------------
+# 90 datoteka, ~30 MB (borba, glasovi, okolina, UI, publika, glazba).
+*.wav   filter=lfs diff=lfs merge=lfs -text
+
+
+# -----------------------------------------------------------------------------
+# 6. Git LFS — fontovi, native biblioteke i baze
+# -----------------------------------------------------------------------------
+# .ttf: Cinzel i Cinzel Decorative.
+# .dll/.so/.dylib/.db/.bytes: SQLite plugin iz Synty Sidekick paketa.
+# .pdf: dokumentacija koja dolazi uz Synty pakete, unutar Assets/.
+*.ttf   filter=lfs diff=lfs merge=lfs -text
+*.dll   filter=lfs diff=lfs merge=lfs -text
+*.so    filter=lfs diff=lfs merge=lfs -text
+*.dylib filter=lfs diff=lfs merge=lfs -text
+*.db    filter=lfs diff=lfs merge=lfs -text
+*.bytes filter=lfs diff=lfs merge=lfs -text
+*.pdf   filter=lfs diff=lfs merge=lfs -text
+
+
+# -----------------------------------------------------------------------------
+# 7. Git LFS — generirani meshovi i font atlasi (iznimka od odjeljka 2)
+# -----------------------------------------------------------------------------
+# Ovo su *.asset datoteke koje je generirao alat, ne čovjek. Formalno su YAML,
+# ali su 32 datoteke zajedno ~235 MB i nitko ih ne čita u diffu. Zato se
+# ciljano izdvajaju iz pravila "*.asset text" iznad.
+#
+#   *_Mesh.asset      — spojeni meshovi Mačevalca (6 varijanti, ~100 MB)
+#   **/Meshes/*.asset — Sidekick likovi, goblini i demo (12 datoteka, ~130 MB)
+#   *SDF.asset        — TextMesh Pro atlasi fontova (4 datoteke, ~8 MB)
+#   Publika/*.asset   — spojeni meshovi gledatelja u dvije poze (10 datoteka)
+#
+# Sve ostale *.asset datoteke — konfiguracije, URP postavke i ScriptableObjecti
+# koje sam pišem — ostaju tekst.
+*_Mesh.asset                               filter=lfs diff=lfs merge=lfs -text
+**/Meshes/*.asset                          filter=lfs diff=lfs merge=lfs -text
+*SDF.asset                                 filter=lfs diff=lfs merge=lfs -text
+Assets/_Kolosej/Characters/Publika/*.asset filter=lfs diff=lfs merge=lfs -text
